@@ -25,10 +25,10 @@ class TcpProxy:
 
     MAX_BYTES = 1024
 
-    def __init__(self, *, src_port: int, dst_port: int) -> None:
+    def __init__(self, *, src_port: int, dst_host: str, dst_port: int) -> None:
         self.src_host = "127.0.0.1"
         self.src_port = src_port
-        self.dst_host = "127.0.0.1"
+        self.dst_host = dst_host
         self.dst_port = dst_port
         self.connections: set[asyncio.StreamWriter] = set()
 
@@ -74,14 +74,15 @@ class TcpProxy:
 
 
 @pytest.fixture
-async def tcp_proxy() -> AsyncIterable[Callable[[int, int], Awaitable[TcpProxy]]]:
+async def tcp_proxy() -> AsyncIterable[Callable[[int, str, int], Awaitable[TcpProxy]]]:
     proxy: TcpProxy | None = None
 
-    async def go(src_port: int, dst_port: int) -> TcpProxy:
+    async def go(src_port: int, dst_host: str, dst_port: int) -> TcpProxy:
         nonlocal proxy
         proxy = TcpProxy(
-            dst_port=dst_port,
             src_port=src_port,
+            dst_host=dst_host,
+            dst_port=dst_port,
         )
         await proxy.start()
         return proxy

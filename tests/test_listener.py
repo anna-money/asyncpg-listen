@@ -198,18 +198,23 @@ async def test_failing_handler(pg_14: pytest_pg.PG) -> None:
 
 
 async def test_reconnect(
-    tcp_proxy: Callable[[int, int], Awaitable[TcpProxy]],
+    tcp_proxy: Callable[[int, str, int], Awaitable[TcpProxy]],
     unused_port: Callable[[], int],
     pg_14: pytest_pg.PG,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING)
-    proxy_port = unused_port()
 
     handler = Handler()
-    proxy = await tcp_proxy(proxy_port, pg_14.port)
+    proxy = await tcp_proxy(unused_port(), pg_14.host, pg_14.port)
     listener = asyncpg_listen.NotificationListener(
-        asyncpg_listen.connect_func(**{**(dataclasses.asdict(pg_14)), **{"port": proxy_port}})
+        asyncpg_listen.connect_func(
+            host=proxy.src_host,
+            port=proxy.src_port,
+            user=pg_14.user,
+            password=pg_14.password,
+            database=pg_14.database,
+        )
     )
 
     listener_task = asyncio.create_task(listener.run({"simple": handler.handle}, notification_timeout=1))

@@ -208,7 +208,13 @@ async def test_reconnect(
     handler = Handler()
     proxy = await tcp_proxy(unused_port(), pg_14.host, pg_14.port)
     listener = asyncpg_listen.NotificationListener(
-        asyncpg_listen.connect_func(**{**dataclasses.asdict(pg_14), "host": proxy.src_host, "port": proxy.src_port})
+        asyncpg_listen.connect_func(
+            host=proxy.src_host,
+            port=proxy.src_port,
+            user=pg_14.user,
+            password=pg_14.password,
+            database=pg_14.database,
+        )
     )
 
     listener_task = asyncio.create_task(listener.run({"simple": handler.handle}, notification_timeout=1))
